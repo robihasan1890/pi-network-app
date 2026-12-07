@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="bn">
+<html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -9,63 +9,63 @@
 <body>
 <div class="wrap">
   <h1>PiConnect BD</h1>
-  <p class="sub">Pi দিয়ে কেনা-বেচা ও সেবা বিনিময়</p>
+  <p class="sub">Buy, sell and exchange services with Pi</p>
   <div id="status"></div>
 
   <section id="loginBox">
-    <p>পোস্ট করতে ও যোগাযোগ করতে Pi দিয়ে লগইন করুন।</p>
-    <button id="loginBtn" type="button">Pi দিয়ে লগইন করুন</button>
-    <p class="note">আমরা কখনো আপনার Pi passphrase বা ব্যক্তিগত key চাই না। কেউ চাইলে দেবেন না।</p>
+    <p>Log in with Pi to post and contact other users.</p>
+    <button id="loginBtn" type="button">Log in with Pi</button>
+    <p class="note">We never ask for your Pi passphrase or private key. Never share them with anyone.</p>
   </section>
 
   <section id="appBox">
     <div class="bar">
-      <span>স্বাগতম, <strong id="uname"></strong></span>
-      <button class="ghost" type="button" id="newBtn">+ নতুন পোস্ট</button>
+      <span>Welcome, <strong id="uname"></strong></span>
+      <button class="ghost" type="button" id="newBtn">+ New post</button>
     </div>
 
     <form id="postForm">
-      <label>ধরন
+      <label>Type
         <select id="type">
-          <option value="বিক্রি">বিক্রি (পণ্য)</option>
-          <option value="কেনা">কিনতে চাই</option>
-          <option value="সেবা">সেবা</option>
+          <option value="বিক্রি">Sell (product)</option>
+          <option value="কেনা">Want to buy</option>
+          <option value="সেবা">Service</option>
         </select>
       </label>
-      <label>শিরোনাম
-        <input id="title" maxlength="80" required placeholder="যেমন: ব্যবহৃত মোবাইল / লোড সেবা">
+      <label>Title
+        <input id="title" maxlength="80" required placeholder="e.g. Used mobile phone / Mobile top-up service">
       </label>
-      <label>বিবরণ
-        <textarea id="desc" maxlength="500" placeholder="সংক্ষেপে লিখুন..."></textarea>
+      <label>Description
+        <textarea id="desc" maxlength="500" placeholder="Write a short description..."></textarea>
       </label>
-      <label>দাম (Pi)
+      <label>Price (Pi)
         <input id="price" type="number" min="0" step="0.01" value="0.5" required>
       </label>
-      <label>জেলা (District)
+      <label>District
         <select id="area" required></select>
       </label>
-      <label>WhatsApp নম্বর (ঐচ্ছিক, সবাই দেখতে পাবে)
+      <label>WhatsApp number (optional, visible to everyone)
         <input id="contact" type="tel" inputmode="numeric" maxlength="11" placeholder="01XXXXXXXXX">
       </label>
-      <button type="submit" id="submitBtn">পোস্ট করুন</button>
+      <button type="submit" id="submitBtn">Post</button>
     </form>
 
     <div class="tabs">
-      <button type="button" class="ghost" data-f="all">সব</button>
-      <button type="button" class="ghost" data-f="বিক্রি">বিক্রি</button>
-      <button type="button" class="ghost" data-f="কেনা">কেনা</button>
-      <button type="button" class="ghost" data-f="সেবা">সেবা</button>
+      <button type="button" class="ghost" data-f="all">All</button>
+      <button type="button" class="ghost" data-f="বিক্রি">Sell</button>
+      <button type="button" class="ghost" data-f="কেনা">Buy</button>
+      <button type="button" class="ghost" data-f="সেবা">Service</button>
     </div>
 
     <div id="filters">
-      <input id="q" type="search" placeholder="খুঁজুন (যেমন: মোবাইল)">
+      <input id="q" type="search" placeholder="Search (e.g. mobile)">
       <select id="areaSel"><option value="">All districts</option></select>
     </div>
 
     <div id="list"></div>
   </section>
 
-  <p class="foot"><a href="privacy.html">Privacy Policy / গোপনীয়তা নীতি</a></p>
+  <p class="foot"><a href="privacy.html">Privacy Policy</a></p>
 </div>
 
 <script>
@@ -76,6 +76,9 @@
   var SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImxsY3hqb2FwbHFuZm1od2JjY2xiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQxMjkwOTEsImV4cCI6MjEwOTcwNTA5MX0.ZCmPN0mIuozeYmY7coba1zsV50Jv7WOL94-PivM7Yho";
 
   var BANNED = /kyc/i;
+
+  // Post type values are stored in the database; labels shown to users are English.
+  var TYPE_EN = { "বিক্রি": "Sell", "কেনা": "Buy", "সেবা": "Service" };
 
   // ---------- 64 districts (by division, English names) ----------
   var DISTRICTS = {
@@ -91,7 +94,7 @@
 
   var RULES = {
     "*": "box-sizing:border-box",
-    "body": "margin:0;font-family:'Noto Sans Bengali',system-ui,sans-serif;background:#14121c;color:#f1eefb;line-height:1.5",
+    "body": "margin:0;font-family:system-ui,'Noto Sans Bengali',sans-serif;background:#14121c;color:#f1eefb;line-height:1.5",
     ".wrap": "max-width:560px;margin:0 auto;padding:16px",
     "h1": "margin:0;font-size:24px;color:#f5a524",
     ".sub": "color:#a49fba;margin:4px 0 16px",
@@ -154,13 +157,16 @@
   }
 
   // Post form dropdown: all 64 districts
-  (function buildDistrictSelect() {
+  (function buildPostDistrictSelect() {
     var sel = $("area");
     var first = document.createElement("option");
-    first.value = ""; first.textContent = "জেলা বাছুন (Select district)";
+    first.value = ""; first.textContent = "Select district";
     sel.appendChild(first);
     fillDistricts(sel);
   })();
+
+  // Filter dropdown: "All districts" + all 64 districts
+  fillDistricts($("areaSel"));
 
   document.documentElement.style.background = "#14121c";
   applyStyles(document);
@@ -187,7 +193,7 @@
     }
     opts.headers = Object.assign(h, opts.headers || {});
     return fetch(SUPABASE_URL + "/rest/v1/" + path, opts).then(function (r) {
-      if (!r.ok) return r.text().then(function (t) { throw new Error("সার্ভার এরর " + r.status + ": " + t); });
+      if (!r.ok) return r.text().then(function (t) { throw new Error("Server error " + r.status + ": " + t); });
       return r.status === 204 ? null : r.json().catch(function () { return null; });
     });
   }
@@ -195,20 +201,20 @@
   // ---------- Pi SDK ----------
   var sdkReady = false;
   try {
-    if (typeof Pi === "undefined") throw new Error("Pi SDK লোড হয়নি");
+    if (typeof Pi === "undefined") throw new Error("Pi SDK did not load");
     Pi.init({ version: "2.0" });
     sdkReady = true;
   } catch (e) {
-    show("এই অ্যাপ Pi Browser-এ খুলুন। সাধারণ ব্রাউজারে লগইন কাজ করবে না।", "err");
+    show("Open this app in Pi Browser. Login will not work in a regular browser.", "err");
   }
 
   function onIncompletePaymentFound(payment) {}
 
   async function login() {
-    if (!sdkReady) { show("Pi SDK পাওয়া যায়নি। Pi Browser-এ খুলুন।", "err"); return; }
+    if (!sdkReady) { show("Pi SDK not found. Open this app in Pi Browser.", "err"); return; }
     var btn = $("loginBtn");
     btn.disabled = true;
-    show("লগইন হচ্ছে...");
+    show("Logging in...");
     try {
       var auth = await Pi.authenticate(["username"], onIncompletePaymentFound);
       user = auth.user;
@@ -220,7 +226,7 @@
       loadPosts();
     } catch (err) {
       console.error(err);
-      show("লগইন ব্যর্থ: " + (err && err.message ? err.message : err), "err");
+      show("Login failed: " + (err && err.message ? err.message : err), "err");
     } finally {
       btn.disabled = false;
     }
@@ -234,60 +240,20 @@
   function loadPosts() {
     $("list").innerHTML = "";
     var l = document.createElement("div");
-    l.className = "empty"; l.textContent = "লোড হচ্ছে...";
+    l.className = "empty"; l.textContent = "Loading...";
     $("list").appendChild(l); applyStyles($("list"));
     var q = "posts?select=*&order=created_at.desc&limit=100";
     if (filter !== "all") q += "&type=eq." + encodeURIComponent(filter);
     sb(q).then(function (rows) {
       cache = rows || [];
-      populateAreas();
       render();
     }).catch(function (e) {
-      show("পোস্ট লোড করা যায়নি। " + e.message, "err");
+      show("Could not load posts. " + e.message, "err");
       $("list").innerHTML = "";
     });
   }
 
   // ---------- Search and district filter ----------
-  // Filter dropdown always lists all 64 districts.
-  // Old posts with a district name outside the list (e.g. Bangla names) go under "Other".
-  function populateAreas() {
-    var sel = $("areaSel");
-    var cur = sel.value;
-    sel.innerHTML = "";
-
-    var all = document.createElement("option");
-    all.value = ""; all.textContent = "All districts";
-    sel.appendChild(all);
-
-    var known = {};
-    Object.keys(DISTRICTS).forEach(function (div) {
-      DISTRICTS[div].forEach(function (d) { known[d] = true; });
-    });
-    fillDistricts(sel);
-
-    var extras = {};
-    cache.forEach(function (p) {
-      var a = (p.area || "").trim();
-      if (a && !known[a]) extras[a] = true;
-    });
-    var extraKeys = Object.keys(extras).sort();
-    if (extraKeys.length) {
-      var g = document.createElement("optgroup");
-      g.label = "Other";
-      extraKeys.forEach(function (a) {
-        var o = document.createElement("option");
-        o.value = a; o.textContent = a;
-        g.appendChild(o);
-      });
-      sel.appendChild(g);
-    }
-
-    sel.value = cur;
-    if (sel.value !== cur) sel.value = "";
-  }
-  populateAreas();
-
   $("q").addEventListener("input", function () {
     qText = this.value.trim().toLowerCase();
     render();
@@ -309,15 +275,15 @@
     var area = $("area").value.trim();
 
     if (!area) {
-      show("জেলা বাছুন।", "err");
+      show("Please select a district.", "err");
       return;
     }
     if (BANNED.test(title) || BANNED.test(descr)) {
-      show("এই ধরনের সেবা বা পণ্যের পোস্ট এই অ্যাপে অনুমোদিত নয়।", "err");
+      show("Posts for this type of product or service are not allowed in this app.", "err");
       return;
     }
     if (contact && !/^01[0-9]{9}$/.test(contact)) {
-      show("WhatsApp নম্বর ১১ ডিজিটের হতে হবে, যেমন 01XXXXXXXXX।", "err");
+      show("WhatsApp number must be 11 digits, like 01XXXXXXXXX.", "err");
       return;
     }
 
@@ -341,16 +307,16 @@
         form.reset();
         $("price").value = "0.5";
         setShow($("postForm"), false);
-        show("পোস্ট হয়েছে।", "ok");
+        show("Post published.", "ok");
         setTimeout(function () { show(""); }, 2000);
         loadPosts();
       } else if (res === "invalid_token") {
-        show("লগইন মেয়াদ শেষ। অ্যাপ আবার খুলে লগইন করুন।", "err");
+        show("Login expired. Reopen the app and log in again.", "err");
       } else {
-        show("পোস্ট গ্রহণ করা হয়নি। তথ্য আবার দেখুন। অথবা ২৪ ঘণ্টায় ১০টি পোস্টের সীমা শেষ হয়ে থাকতে পারে।", "err");
+        show("Post was not accepted. Please check your details, or you may have reached the limit of 10 posts in 24 hours.", "err");
       }
     }).catch(function (e) {
-      show("পোস্ট করা যায়নি। " + e.message, "err");
+      show("Could not post. " + e.message, "err");
     }).then(function () { sbtn.disabled = false; });
   });
 
@@ -361,25 +327,25 @@
   // ---------- Delete own post ----------
   function deletePost(id, btn) {
     btn.disabled = true;
-    btn.textContent = "মোছা হচ্ছে...";
+    btn.textContent = "Deleting...";
     sb("rpc/delete_my_post", {
       method: "POST",
       body: JSON.stringify({ p_id: id, p_token: token })
     }).then(function (res) {
       if (res === "ok") {
-        show("পোস্ট মুছে ফেলা হয়েছে।", "ok");
+        show("Post deleted.", "ok");
         setTimeout(function () { show(""); }, 2000);
         loadPosts();
       } else if (res === "invalid_token") {
-        show("লগইন মেয়াদ শেষ। অ্যাপ আবার খুলে লগইন করুন।", "err");
-        btn.disabled = false; btn.textContent = "মুছুন";
+        show("Login expired. Reopen the app and log in again.", "err");
+        btn.disabled = false; btn.textContent = "Delete";
       } else {
-        show("পোস্টটি মোছা যায়নি (এটি আপনার নয় বা আগেই মুছে গেছে)।", "err");
-        btn.disabled = false; btn.textContent = "মুছুন";
+        show("Could not delete this post (it is not yours or was already deleted).", "err");
+        btn.disabled = false; btn.textContent = "Delete";
       }
     }).catch(function (e) {
-      show("মোছা যায়নি। " + e.message, "err");
-      btn.disabled = false; btn.textContent = "মুছুন";
+      show("Could not delete. " + e.message, "err");
+      btn.disabled = false; btn.textContent = "Delete";
     });
   }
 
@@ -389,7 +355,7 @@
     if (!cache.length) {
       var e = document.createElement("div");
       e.className = "empty";
-      e.textContent = "এখনো কোনো পোস্ট নেই। প্রথম পোস্টটি আপনি করুন।";
+      e.textContent = "No posts yet. Be the first to post.";
       list.appendChild(e);
       applyStyles(list);
       return;
@@ -408,7 +374,7 @@
     if (!rows.length) {
       var n = document.createElement("div");
       n.className = "empty";
-      n.textContent = "কোনো পোস্ট মেলেনি। অন্য শব্দ বা জেলা দিয়ে দেখুন।";
+      n.textContent = "No posts found. Try a different word or district.";
       list.appendChild(n);
       applyStyles(list);
       return;
@@ -416,7 +382,7 @@
 
     rows.forEach(function (p) {
       var c = document.createElement("div"); c.className = "post";
-      var tag = document.createElement("span"); tag.className = "tag"; tag.textContent = p.type;
+      var tag = document.createElement("span"); tag.className = "tag"; tag.textContent = TYPE_EN[p.type] || p.type;
       var h = document.createElement("h3"); h.textContent = p.title;
       var d = document.createElement("div"); d.textContent = p.descr || "";
       var m = document.createElement("div"); m.className = "meta";
@@ -431,7 +397,7 @@
         a.href = "https://wa.me/880" + p.contact.slice(1);
         a.target = "_blank";
         a.rel = "noopener noreferrer";
-        a.textContent = "WhatsApp-এ যোগাযোগ করুন";
+        a.textContent = "Contact on WhatsApp";
         c.appendChild(a);
       }
 
@@ -439,15 +405,15 @@
         var del = document.createElement("button");
         del.type = "button";
         del.className = "del";
-        del.textContent = "মুছুন";
+        del.textContent = "Delete";
         del.style.marginTop = "10px";
         var armed = false;
         del.addEventListener("click", function () {
           if (!armed) {
             armed = true;
-            del.textContent = "নিশ্চিত? আবার চাপুন";
+            del.textContent = "Sure? Tap again";
             setTimeout(function () {
-              if (!del.disabled) { armed = false; del.textContent = "মুছুন"; }
+              if (!del.disabled) { armed = false; del.textContent = "Delete"; }
             }, 4000);
             return;
           }
