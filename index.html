@@ -15,6 +15,7 @@
   <section id="loginBox">
     <p>পোস্ট করতে ও যোগাযোগ করতে Pi দিয়ে লগইন করুন।</p>
     <button id="loginBtn" type="button">Pi দিয়ে লগইন করুন</button>
+    <p class="note">আমরা কখনো আপনার Pi passphrase বা ব্যক্তিগত key চাই না। কেউ চাইলে দেবেন না।</p>
   </section>
 
   <section id="appBox">
@@ -40,8 +41,8 @@
       <label>দাম (Pi)
         <input id="price" type="number" min="0" step="0.01" value="0.5" required>
       </label>
-      <label>এলাকা
-        <input id="area" maxlength="40" required placeholder="যেমন: রংপুর">
+      <label>জেলা
+        <select id="area" required></select>
       </label>
       <label>WhatsApp নম্বর (ঐচ্ছিক, সবাই দেখতে পাবে)
         <input id="contact" type="tel" inputmode="numeric" maxlength="11" placeholder="01XXXXXXXXX">
@@ -58,11 +59,13 @@
 
     <div id="filters">
       <input id="q" type="search" placeholder="খুঁজুন (যেমন: মোবাইল)">
-      <select id="areaSel"><option value="">সব এলাকা</option></select>
+      <select id="areaSel"><option value="">সব জেলা</option></select>
     </div>
 
     <div id="list"></div>
   </section>
+
+  <p class="foot"><a href="privacy.html">Privacy Policy / গোপনীয়তা নীতি</a></p>
 </div>
 
 <script>
@@ -74,12 +77,27 @@
 
   var BANNED = /kyc/i;
 
+  // ---------- ৬৪ জেলা (বিভাগ অনুযায়ী) ----------
+  var DISTRICTS = {
+    "ঢাকা বিভাগ": ["ঢাকা","ফরিদপুর","গাজীপুর","গোপালগঞ্জ","কিশোরগঞ্জ","মাদারীপুর","মানিকগঞ্জ","মুন্সিগঞ্জ","নারায়ণগঞ্জ","নরসিংদী","রাজবাড়ী","শরীয়তপুর","টাঙ্গাইল"],
+    "চট্টগ্রাম বিভাগ": ["বান্দরবান","ব্রাহ্মণবাড়িয়া","চাঁদপুর","চট্টগ্রাম","কুমিল্লা","কক্সবাজার","ফেনী","খাগড়াছড়ি","লক্ষ্মীপুর","নোয়াখালী","রাঙামাটি"],
+    "রাজশাহী বিভাগ": ["বগুড়া","জয়পুরহাট","নওগাঁ","নাটোর","চাঁপাইনবাবগঞ্জ","পাবনা","রাজশাহী","সিরাজগঞ্জ"],
+    "খুলনা বিভাগ": ["বাগেরহাট","চুয়াডাঙ্গা","যশোর","ঝিনাইদহ","খুলনা","কুষ্টিয়া","মাগুরা","মেহেরপুর","নড়াইল","সাতক্ষীরা"],
+    "বরিশাল বিভাগ": ["বরগুনা","বরিশাল","ভোলা","ঝালকাঠি","পটুয়াখালী","পিরোজপুর"],
+    "সিলেট বিভাগ": ["হবিগঞ্জ","মৌলভীবাজার","সুনামগঞ্জ","সিলেট"],
+    "রংপুর বিভাগ": ["দিনাজপুর","গাইবান্ধা","কুড়িগ্রাম","লালমনিরহাট","নীলফামারী","পঞ্চগড়","রংপুর","ঠাকুরগাঁও"],
+    "ময়মনসিংহ বিভাগ": ["জামালপুর","ময়মনসিংহ","নেত্রকোণা","শেরপুর"]
+  };
+
   var RULES = {
     "*": "box-sizing:border-box",
     "body": "margin:0;font-family:'Noto Sans Bengali',system-ui,sans-serif;background:#14121c;color:#f1eefb;line-height:1.5",
     ".wrap": "max-width:560px;margin:0 auto;padding:16px",
     "h1": "margin:0;font-size:24px;color:#f5a524",
     ".sub": "color:#a49fba;margin:4px 0 16px",
+    ".note": "font-size:13px;color:#a49fba;margin-top:12px",
+    ".foot": "margin-top:24px;text-align:center;font-size:13px",
+    ".foot a": "color:#f5a524",
     "button": "font:inherit;cursor:pointer;border:0;border-radius:10px;padding:10px 16px;background:#f5a524;color:#1a1200;font-weight:600",
     "button.ghost": "background:transparent;color:#f1eefb;border:1px solid #342f47",
     "button.del": "background:transparent;color:#f87171;border:1px solid #5a2b32;padding:8px 14px;font-size:14px",
@@ -121,6 +139,24 @@
   var $ = function (id) { return document.getElementById(id); };
   var user = null, token = null, filter = "all", qText = "";
 
+  // জেলার ড্রপডাউন বানাও (পোস্ট ফর্ম)
+  (function buildDistrictSelect() {
+    var sel = $("area");
+    var first = document.createElement("option");
+    first.value = ""; first.textContent = "জেলা বাছুন";
+    sel.appendChild(first);
+    Object.keys(DISTRICTS).forEach(function (div) {
+      var g = document.createElement("optgroup");
+      g.label = div;
+      DISTRICTS[div].forEach(function (d) {
+        var o = document.createElement("option");
+        o.value = d; o.textContent = d;
+        g.appendChild(o);
+      });
+      sel.appendChild(g);
+    });
+  })();
+
   document.documentElement.style.background = "#14121c";
   applyStyles(document);
   setShow($("appBox"), false);
@@ -141,6 +177,9 @@
   function sb(path, opts) {
     opts = opts || {};
     var h = { "apikey": SUPABASE_KEY, "Content-Type": "application/json" };
+    if (SUPABASE_KEY.indexOf("eyJ") === 0) {
+      h["Authorization"] = "Bearer " + SUPABASE_KEY;
+    }
     opts.headers = Object.assign(h, opts.headers || {});
     return fetch(SUPABASE_URL + "/rest/v1/" + path, opts).then(function (r) {
       if (!r.ok) return r.text().then(function (t) { throw new Error("সার্ভার এরর " + r.status + ": " + t); });
@@ -204,7 +243,7 @@
     });
   }
 
-  // ---------- সার্চ ও এলাকা ফিল্টার ----------
+  // ---------- সার্চ ও জেলা ফিল্টার ----------
   function populateAreas() {
     var sel = $("areaSel");
     var cur = sel.value;
@@ -215,7 +254,7 @@
     });
     sel.innerHTML = "";
     var all = document.createElement("option");
-    all.value = ""; all.textContent = "সব এলাকা";
+    all.value = ""; all.textContent = "সব জেলা";
     sel.appendChild(all);
     Object.keys(seen).sort().forEach(function (a) {
       var o = document.createElement("option");
@@ -243,7 +282,12 @@
     var title = $("title").value.trim();
     var descr = $("desc").value.trim();
     var contact = $("contact").value.trim();
+    var area = $("area").value.trim();
 
+    if (!area) {
+      show("জেলা বাছুন।", "err");
+      return;
+    }
     if (BANNED.test(title) || BANNED.test(descr)) {
       show("এই ধরনের সেবা বা পণ্যের পোস্ট এই অ্যাপে অনুমোদিত নয়।", "err");
       return;
@@ -265,7 +309,7 @@
         p_title: title,
         p_descr: descr,
         p_price: parseFloat($("price").value) || 0,
-        p_area: $("area").value.trim(),
+        p_area: area,
         p_contact: contact || null
       })
     }).then(function (res) {
@@ -340,7 +384,7 @@
     if (!rows.length) {
       var n = document.createElement("div");
       n.className = "empty";
-      n.textContent = "কোনো পোস্ট মেলেনি। অন্য শব্দ বা এলাকা দিয়ে দেখুন।";
+      n.textContent = "কোনো পোস্ট মেলেনি। অন্য শব্দ বা জেলা দিয়ে দেখুন।";
       list.appendChild(n);
       applyStyles(list);
       return;
