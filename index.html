@@ -41,7 +41,7 @@
       <label>দাম (Pi)
         <input id="price" type="number" min="0" step="0.01" value="0.5" required>
       </label>
-      <label>জেলা
+      <label>জেলা (District)
         <select id="area" required></select>
       </label>
       <label>WhatsApp নম্বর (ঐচ্ছিক, সবাই দেখতে পাবে)
@@ -59,7 +59,7 @@
 
     <div id="filters">
       <input id="q" type="search" placeholder="খুঁজুন (যেমন: মোবাইল)">
-      <select id="areaSel"><option value="">সব জেলা</option></select>
+      <select id="areaSel"><option value="">All districts</option></select>
     </div>
 
     <div id="list"></div>
@@ -77,16 +77,16 @@
 
   var BANNED = /kyc/i;
 
-  // ---------- ৬৪ জেলা (বিভাগ অনুযায়ী) ----------
+  // ---------- 64 districts (by division, English names) ----------
   var DISTRICTS = {
-    "ঢাকা বিভাগ": ["ঢাকা","ফরিদপুর","গাজীপুর","গোপালগঞ্জ","কিশোরগঞ্জ","মাদারীপুর","মানিকগঞ্জ","মুন্সিগঞ্জ","নারায়ণগঞ্জ","নরসিংদী","রাজবাড়ী","শরীয়তপুর","টাঙ্গাইল"],
-    "চট্টগ্রাম বিভাগ": ["বান্দরবান","ব্রাহ্মণবাড়িয়া","চাঁদপুর","চট্টগ্রাম","কুমিল্লা","কক্সবাজার","ফেনী","খাগড়াছড়ি","লক্ষ্মীপুর","নোয়াখালী","রাঙামাটি"],
-    "রাজশাহী বিভাগ": ["বগুড়া","জয়পুরহাট","নওগাঁ","নাটোর","চাঁপাইনবাবগঞ্জ","পাবনা","রাজশাহী","সিরাজগঞ্জ"],
-    "খুলনা বিভাগ": ["বাগেরহাট","চুয়াডাঙ্গা","যশোর","ঝিনাইদহ","খুলনা","কুষ্টিয়া","মাগুরা","মেহেরপুর","নড়াইল","সাতক্ষীরা"],
-    "বরিশাল বিভাগ": ["বরগুনা","বরিশাল","ভোলা","ঝালকাঠি","পটুয়াখালী","পিরোজপুর"],
-    "সিলেট বিভাগ": ["হবিগঞ্জ","মৌলভীবাজার","সুনামগঞ্জ","সিলেট"],
-    "রংপুর বিভাগ": ["দিনাজপুর","গাইবান্ধা","কুড়িগ্রাম","লালমনিরহাট","নীলফামারী","পঞ্চগড়","রংপুর","ঠাকুরগাঁও"],
-    "ময়মনসিংহ বিভাগ": ["জামালপুর","ময়মনসিংহ","নেত্রকোণা","শেরপুর"]
+    "Dhaka Division": ["Dhaka","Faridpur","Gazipur","Gopalganj","Kishoreganj","Madaripur","Manikganj","Munshiganj","Narayanganj","Narsingdi","Rajbari","Shariatpur","Tangail"],
+    "Chattogram Division": ["Bandarban","Brahmanbaria","Chandpur","Chattogram","Cumilla","Cox's Bazar","Feni","Khagrachhari","Lakshmipur","Noakhali","Rangamati"],
+    "Rajshahi Division": ["Bogura","Joypurhat","Naogaon","Natore","Chapainawabganj","Pabna","Rajshahi","Sirajganj"],
+    "Khulna Division": ["Bagerhat","Chuadanga","Jashore","Jhenaidah","Khulna","Kushtia","Magura","Meherpur","Narail","Satkhira"],
+    "Barishal Division": ["Barguna","Barishal","Bhola","Jhalokati","Patuakhali","Pirojpur"],
+    "Sylhet Division": ["Habiganj","Moulvibazar","Sunamganj","Sylhet"],
+    "Rangpur Division": ["Dinajpur","Gaibandha","Kurigram","Lalmonirhat","Nilphamari","Panchagarh","Rangpur","Thakurgaon"],
+    "Mymensingh Division": ["Jamalpur","Mymensingh","Netrokona","Sherpur"]
   };
 
   var RULES = {
@@ -139,12 +139,8 @@
   var $ = function (id) { return document.getElementById(id); };
   var user = null, token = null, filter = "all", qText = "";
 
-  // জেলার ড্রপডাউন বানাও (পোস্ট ফর্ম)
-  (function buildDistrictSelect() {
-    var sel = $("area");
-    var first = document.createElement("option");
-    first.value = ""; first.textContent = "জেলা বাছুন";
-    sel.appendChild(first);
+  // Adds all 64 districts, grouped by division, into a <select>
+  function fillDistricts(sel) {
     Object.keys(DISTRICTS).forEach(function (div) {
       var g = document.createElement("optgroup");
       g.label = div;
@@ -155,6 +151,15 @@
       });
       sel.appendChild(g);
     });
+  }
+
+  // Post form dropdown: all 64 districts
+  (function buildDistrictSelect() {
+    var sel = $("area");
+    var first = document.createElement("option");
+    first.value = ""; first.textContent = "জেলা বাছুন (Select district)";
+    sel.appendChild(first);
+    fillDistricts(sel);
   })();
 
   document.documentElement.style.background = "#14121c";
@@ -223,7 +228,7 @@
   $("loginBtn").addEventListener("click", login);
   window.login = login;
 
-  // ---------- পোস্ট ----------
+  // ---------- Posts ----------
   var cache = [];
 
   function loadPosts() {
@@ -243,26 +248,45 @@
     });
   }
 
-  // ---------- সার্চ ও জেলা ফিল্টার ----------
+  // ---------- Search and district filter ----------
+  // Filter dropdown always lists all 64 districts.
+  // Old posts with a district name outside the list (e.g. Bangla names) go under "Other".
   function populateAreas() {
     var sel = $("areaSel");
     var cur = sel.value;
-    var seen = {};
+    sel.innerHTML = "";
+
+    var all = document.createElement("option");
+    all.value = ""; all.textContent = "All districts";
+    sel.appendChild(all);
+
+    var known = {};
+    Object.keys(DISTRICTS).forEach(function (div) {
+      DISTRICTS[div].forEach(function (d) { known[d] = true; });
+    });
+    fillDistricts(sel);
+
+    var extras = {};
     cache.forEach(function (p) {
       var a = (p.area || "").trim();
-      if (a) seen[a] = true;
+      if (a && !known[a]) extras[a] = true;
     });
-    sel.innerHTML = "";
-    var all = document.createElement("option");
-    all.value = ""; all.textContent = "সব জেলা";
-    sel.appendChild(all);
-    Object.keys(seen).sort().forEach(function (a) {
-      var o = document.createElement("option");
-      o.value = a; o.textContent = a;
-      sel.appendChild(o);
-    });
-    sel.value = seen[cur] ? cur : "";
+    var extraKeys = Object.keys(extras).sort();
+    if (extraKeys.length) {
+      var g = document.createElement("optgroup");
+      g.label = "Other";
+      extraKeys.forEach(function (a) {
+        var o = document.createElement("option");
+        o.value = a; o.textContent = a;
+        g.appendChild(o);
+      });
+      sel.appendChild(g);
+    }
+
+    sel.value = cur;
+    if (sel.value !== cur) sel.value = "";
   }
+  populateAreas();
 
   $("q").addEventListener("input", function () {
     qText = this.value.trim().toLowerCase();
@@ -275,7 +299,7 @@
     setShow(f, f.style.display === "none", "grid");
   });
 
-  // ---------- নতুন পোস্ট (টোকেন যাচাইসহ) ----------
+  // ---------- New post (with token check) ----------
   $("postForm").addEventListener("submit", function (ev) {
     ev.preventDefault();
 
@@ -334,7 +358,7 @@
     b.addEventListener("click", function () { filter = b.getAttribute("data-f"); loadPosts(); });
   });
 
-  // ---------- নিজের পোস্ট মোছা ----------
+  // ---------- Delete own post ----------
   function deletePost(id, btn) {
     btn.disabled = true;
     btn.textContent = "মোছা হচ্ছে...";
