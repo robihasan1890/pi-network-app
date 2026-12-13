@@ -33,7 +33,7 @@ module.exports = async (req, res) => {
 
     // 2) Complete at Pi (skip if Pi already shows it completed).
     if (!(payment.status && payment.status.developer_completed)) {
-      const done = await pi("/payments/" + encodeURIComponent(paymentId) + "/complete", "POST", { txid });
+      const done = await pi("/payments/" + encodeURIComponent(paymentId) + "/complete", "POST", { txid }, c.key);
       if (!done.ok) { console.error("pi complete failed:", done.status, JSON.stringify(done.data)); return fail(res, 502, "Pi did not complete the payment"); }
     }
 

@@ -38,15 +38,33 @@ async function getPiUser(accessToken) {
   return me && me.username && me.uid ? me : null;
 }
 
-async function pi(path, method, body) {
+// The Pi API key belongs to ONE Pi environment (Testnet "Staging" or Mainnet "Production").
+// A payment can only be seen with the key of the environment that created it, so we accept up to two keys:
+// PI_NETWORK_API_KEY (required) and PI_NETWORK_API_KEY_2 (optional, the other environment's key).
+function piKeys() {
+  return [process.env.PI_NETWORK_API_KEY, process.env.PI_NETWORK_API_KEY_2].filter(Boolean);
+}
+
+async function pi(path, method, body, key) {
   const r = await fetch(PI_API + path, {
     method: method || "GET",
-    headers: { Authorization: "Key " + process.env.PI_NETWORK_API_KEY, "Content-Type": "application/json" },
+    headers: { Authorization: "Key " + (key || process.env.PI_NETWORK_API_KEY), "Content-Type": "application/json" },
     body: body ? JSON.stringify(body) : undefined,
   });
   let data = null;
   try { data = await r.json(); } catch (e) {}
   return { ok: r.ok, status: r.status, data };
+}
+
+// Looks a payment up with each key in turn; returns the response plus the key that can see it.
+async function piFindPayment(paymentId) {
+  let last = { ok: false, status: 0, data: null, key: null };
+  for (const key of piKeys()) {
+    const got = await pi("/payments/" + encodeURIComponent(paymentId), "GET", null, key);
+    if (got.ok && got.data) return Object.assign(got, { key });
+    last = Object.assign(got, { key });
+  }
+  return last;
 }
 
 async function sb(path, method, body, prefer) {
@@ -73,8 +91,8 @@ async function checkPayment(paymentId, accessToken) {
   const me = await getPiUser(accessToken);
   if (!me) return bad(401, "Login expired. Reopen the app and log in again.");
 
-  const got = await pi("/payments/" + encodeURIComponent(paymentId));
-  if (!got.ok || !got.data) { console.error("pi payment lookup failed:", got.status, JSON.stringify(got.data)); return bad(404, "Payment not found at Pi"); }
+  const got = await piFindPayment(paymentId);
+  if (!got.ok || !got.data) { console.error("pi payment lookup failed:", got.status, "(keys tried: " + piKeys().length + ")", JSON.stringify(got.data)); return bad(404, "Payment not found at Pi"); }
   const payment = got.data;
 
   if (payment.direction !== "user_to_app") return bad(400, "Wrong payment direction");
@@ -92,7 +110,7 @@ async function checkPayment(paymentId, accessToken) {
   if (!post) return bad(404, "Post not found");
   if (post.owner !== me.username) return bad(403, "This is not your post");
 
-  return { payment, post, me };
+  return { payment, post, me, key: got.key };
 }
 
-module.exports = { cors, fail, readBody, needEnv, getPiUser, pi, sb, checkPayment, FEATURE_AMOUNT };
+module.exports = { cors, fail, readBody, needEnv, getPiUser, pi, piFindPayment, sb, checkPayment, FEATURE_AMOUNT };
