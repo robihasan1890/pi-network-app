@@ -202,7 +202,7 @@
   }
 
   // ---------- TEST SETTINGS (change when going live) ----------
-  var TEST_SANDBOX = false;  // false = normal Pi Browser. true = Pi Sandbox (testing only).
+  var TEST_SANDBOX = /[?&]sandbox=1(&|$)/.test(location.search);  // true only when opened as ...?sandbox=1 (Pi Sandbox testing)
   var API_BASE = "https://piconnectbd-mainnet.vercel.app";  // where /api/pay-* lives
   var FEATURE_PRICE = 0.5;   // Pi
 
